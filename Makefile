@@ -1,5 +1,5 @@
 # Makefile
-.PHONY: help lint unit db network perf test ci clean
+.PHONY: help lint unit db network skillloop perf test ci clean
 
 PYTHON ?= python
 PIP ?= pip
@@ -14,6 +14,7 @@ help:
 	@echo "  make unit     - pytest (not network/integration/db) + html report"
 	@echo "  make db       - pytest db + report"
 	@echo "  make network  - pytest (network or integration) + html report"
+	@echo "  make skillloop - read-only SkillLoop live integration tests"
 	@echo "  make perf     - locust performance test"
 	@echo "  make test     - alias of unit"
 	@echo "  make ci       - lint + unit"
@@ -33,6 +34,10 @@ db:
 network:
 	mkdir -p $(REPORTS_DIR)
 	$(PYTEST) -m "(network or integration) and not db" -q --html=$(REPORTS_DIR)/network.html --self-contained-html
+skillloop:
+	mkdir -p $(REPORTS_DIR)
+	$(PYTEST) -m "skillloop" -q --html=$(REPORTS_DIR)/skillloop.html --self-contained-html
+
 
 perf:
 	mkdir -p $(REPORTS_DIR)

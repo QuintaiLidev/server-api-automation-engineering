@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("lint","unit","network","all","perf")]
+    [ValidateSet("lint","unit","network","skillloop","all","perf")]
     [string]$Mode = "unit",
 
     [string]$Env = "",
@@ -89,5 +89,6 @@ switch ($Mode) {
     "lint"    { Run-Lint }
     "unit"    { Run-Pytest "not (network or integration or db)" $(if ($Report -ne "") { $Report } else { "unit.html" }) }
     "network" { Run-Pytest "network or integration" $(if ($Report -ne "") { $Report } else { "network.html" }) }
+    "skillloop" { Run-Pytest "skillloop" $(if ($Report -ne "") { $Report } else { "skillloop.html" }) }
     "all"     { Run-Lint; Run-Pytest "not (network or integration)" "unit.html"; Run-Pytest "network or integration" "network.html" }
 }
