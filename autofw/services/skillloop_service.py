@@ -9,7 +9,7 @@ from autofw.api_client import APIClient
 
 
 class SkillLoopService:
-    """Read-only API facade used by the automation project."""
+    """API facade for SkillLoop smoke checks and card CRUD workflows."""
 
     HEALTH_PATH = "/api/v1/health"
     CARDS_PATH = "/api/v1/cards"
@@ -35,20 +35,68 @@ class SkillLoopService:
     def get_health(self) -> requests.Response:
         return self.client.get(self.HEALTH_PATH)
 
+    def create_card(self, payload: dict[str, Any]) -> requests.Response:
+        return self.client.post(self.CARDS_PATH, json=payload)
+
+    def get_card(self, card_id: int) -> requests.Response:
+        return self.client.get(f"{self.CARDS_PATH}/{card_id}")
+
+    def update_card(
+        self,
+        card_id: int,
+        payload: dict[str, Any],
+    ) -> requests.Response:
+        return self.client.patch(f"{self.CARDS_PATH}/{card_id}", json=payload)
+
+    def delete_card(self, card_id: int) -> requests.Response:
+        return self.client.delete(f"{self.CARDS_PATH}/{card_id}")
+
     def list_cards(
         self,
         *,
         offset: int = 0,
         limit: int = 20,
         category: str | None = None,
+        difficulty: str | None = None,
+        mastery_level: str | None = None,
+        question_type: str | None = None,
         is_active: bool | None = None,
+        keyword: str | None = None,
     ) -> requests.Response:
         params: dict[str, Any] = {
             "offset": offset,
             "limit": limit,
         }
-        if category is not None:
-            params["category"] = category
-        if is_active is not None:
-            params["is_active"] = is_active
+        optional_filters = {
+            "category": category,
+            "difficulty": difficulty,
+            "mastery_level": mastery_level,
+            "question_type": question_type,
+            "is_active": is_active,
+            "keyword": keyword,
+        }
+        params.update(
+            {
+                name: value
+                for name, value in optional_filters.items()
+                if value is not None
+            }
+        )
         return self.client.get(self.CARDS_PATH, params=params)
+
+    def search_cards(
+        self,
+        keyword: str,
+        *,
+        offset: int = 0,
+        limit: int = 20,
+        category: str | None = None,
+        is_active: bool | None = None,
+    ) -> requests.Response:
+        return self.list_cards(
+            offset=offset,
+            limit=limit,
+            category=category,
+            is_active=is_active,
+            keyword=keyword,
+        )

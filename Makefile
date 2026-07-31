@@ -14,7 +14,7 @@ help:
 	@echo "  make unit     - pytest (not network/integration/db) + html report"
 	@echo "  make db       - pytest db + report"
 	@echo "  make network  - pytest (network or integration) + html report"
-	@echo "  make skillloop - read-only SkillLoop live integration tests"
+	@echo "  make skillloop - SkillLoop smoke and isolated CRUD live tests"
 	@echo "  make perf     - locust performance test"
 	@echo "  make test     - alias of unit"
 	@echo "  make ci       - lint + unit"
