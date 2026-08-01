@@ -26,7 +26,7 @@ class APIClient:
 
     - 负责拼接 base_url + path
     - 统一设置 timeout
-    - 封装 get / post
+    - 封装 get / post / patch / delete
     - 支持 with_headers 克隆一个带额外 headers 的客户端
     """
 
@@ -210,6 +210,21 @@ class APIClient:
             **kwargs: Any
     ) -> requests.Response:
         return self._request("POST", path, json=json, data=data, **kwargs)
+
+    def patch(
+        self,
+        path: str,
+        json: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> requests.Response:
+        return self._request("PATCH", path, json=json, **kwargs)
+
+    def delete(
+        self,
+        path: str,
+        **kwargs: Any,
+    ) -> requests.Response:
+        return self._request("DELETE", path, **kwargs)
 
     def with_headers(self, headers: dict[str, str]) -> APIClient:
         """

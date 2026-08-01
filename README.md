@@ -272,3 +272,31 @@ It is an API automation engineering project that gradually evolved into a mini f
 Its value is not only validating API correctness, but also demonstrating the path from execution-oriented testing to automation engineering and test development.
 
 ---
+
+## SkillLoop API Integration
+
+The framework includes read-only health/list smoke checks plus a real HTTP card
+workflow: create, get, update, keyword search, delete, then verify 404. CRUD data
+uses a `skillloop-e2e-{uuid}` prefix. A pytest fixture tracks only IDs created
+by the current test and performs cleanup during teardown; cleanup accepts 404 but
+reports every other failure. The workflow also searches before and after the
+test to verify that no matching test card remains.
+
+Configure the target only in the current shell:
+
+```powershell
+$env:SKILLLOOP_BASE_URL="http://127.0.0.1:8000"
+$env:SKILLLOOP_INTEGRATION_ENABLED="true"
+
+# Optional when the target enables Basic Auth:
+$env:SKILLLOOP_USERNAME="change-me"
+$env:SKILLLOOP_PASSWORD="change-me"
+$env:SKILLLOOP_TIMEOUT="10"
+.\scripts\run.ps1 -Mode skillloop
+```
+
+On a POSIX shell, use `make skillloop`. The live tests skip explicitly unless
+`SKILLLOOP_INTEGRATION_ENABLED=true` and `SKILLLOOP_BASE_URL` are both set;
+the mocked SkillLoop service tests still run in the unit layer. Run CRUD against
+an approved test target, not an unapproved production dataset. Never commit
+target credentials or a local `.env` file.
