@@ -9,6 +9,8 @@ __pycache__/
 # generated reports
 reports/*.html
 reports/*.csv
+reports/agenteval.json
+reports/agenteval/
 
 # logs
 logs/*.log

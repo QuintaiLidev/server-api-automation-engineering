@@ -137,3 +137,33 @@ jobs:
         with:
           name: reports-network
           path: reports/
+
+  agenteval-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: QuintaiLidev/skillloop
+          ref: e39080ea5326a591d97a204f9a15f168d87fd8a9
+          path: .skillloop
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - name: Verify AgentEval against local SkillLoop
+        env:
+          SKILLLOOP_CHECKOUT: .skillloop
+        run: bash scripts/agenteval.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agenteval-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/agenteval.json
+          if-no-files-found: error

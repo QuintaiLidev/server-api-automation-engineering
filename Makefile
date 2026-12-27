@@ -33,7 +33,7 @@ db:
 
 network:
 	mkdir -p $(REPORTS_DIR)
-	$(PYTEST) -m "(network or integration) and not db" -q --html=$(REPORTS_DIR)/network.html --self-contained-html
+	$(PYTEST) --ignore=tests/agenteval -m "(network or integration) and not db" -q --html=$(REPORTS_DIR)/network.html --self-contained-html
 skillloop:
 	mkdir -p $(REPORTS_DIR)
 	$(PYTEST) -m "skillloop" -q --html=$(REPORTS_DIR)/skillloop.html --self-contained-html
