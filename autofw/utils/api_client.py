@@ -100,16 +100,11 @@ class APIClient:
     def _new_req_id(self) -> str:
         return uuid.uuid4().hex[:8]
 
-    def _redact_headers(self, headers: dict[str, Any]) -> dict[str, Any]:
-        """简单脱敏：避免 Authorization / Token 直接进日志"""
-        if not headers:
-            return {}
-        safe = dict(headers)
-        for k in list(safe.keys()):
-            lk = k.lower()
-            if lk in ("authorization", "x-api-key", "token"):
-                safe[k] = "***REDACTED***"
-        return safe
+    @staticmethod
+    def _safe_method(method: str) -> str:
+        # Internal callers use standard verbs. Do not log arbitrary caller strings.
+        method = method.upper()
+        return method if method in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"} else "OTHER"
 
     def _sleep_seconds(self, attempt: int, backoff: float) -> float:
         """
@@ -141,9 +136,11 @@ class APIClient:
         _retry_exceptions = self.retry_exceptions if retry_exceptions is None else retry_exceptions
         _timeout = self.timeout if timeout is None else timeout
 
-        # 日志（脱敏 headers）
-        safe_headers = self._redact_headers(kwargs.get("headers") or {})
-        logger.info("[REQ %s] %s %s kwargs=%s", req_id, method, url, {**kwargs, "headers": safe_headers})
+        # Prefer an allowlist of non-sensitive operational metadata. Passwords,
+        # query strings, cookie values, path identifiers, file names, headers,
+        # auth tuples and exception detail may be secret even without known keys.
+        log_method = self._safe_method(method)
+        logger.info("[REQ %s] %s request_values=***REDACTED***", req_id, log_method)
 
         # # 统一 timeout：不让外面随便覆盖（你也可以允许覆盖，看你习惯）
         # kwargs.pop("timeout", None)
@@ -152,47 +149,51 @@ class APIClient:
         last_exc: BaseException | None = None
 
         for attempt in range(1, max_attempts + 1):
-            # logger.info("[REQ %s] %s %s attempt=%s/%s kwargs=%s",
-            #             req_id, method.upper(), url, attempt, max_attempts,
-            #             {k: kwargs.get(k) for k in ("params", "json", "data")})
-
             start = time.perf_counter()
             try:
                 resp = self.session.request(method, url, timeout=_timeout, **kwargs)
                 elapsed_ms = int((time.perf_counter() - start) * 1000)
-                logger.info("[RESP %s] %s %s status=%s elapsed_ms=%s", req_id, method, url, resp.status_code,
-                            elapsed_ms)
+                logger.info("[RESP %s] %s status=%s elapsed_ms=%s attempt=%s/%s",
+                            req_id, log_method, resp.status_code, elapsed_ms, attempt, max_attempts)
 
                 # 响应到手：判断是否需要按状态码重试
                 if resp.status_code in _retry_statuses and attempt < max_attempts:
                     sleep_s = self._sleep_seconds(attempt, _backoff)
-                    logger.warning("[RETRY %s] %S status=%s attempt=%s/%s sleep=%.2fs", req_id, method.upper(),
+                    logger.warning("[RETRY %s] %s status=%s attempt=%s/%s sleep=%.2fs", req_id, log_method,
                                    resp.status_code,
                                    attempt, max_attempts,
                                    sleep_s)
                     time.sleep(sleep_s)
                     continue
 
-                logger.info("[RESP %s] %s %s status=%s", req_id, method.upper(), url, resp.status_code)
                 return resp
 
             except _retry_exceptions as e:
                 last_exc = e
                 elapsed_ms = int((time.perf_counter() - start) * 1000)
-                logger.warning("[ERR %s] %s %s exc=%s elapsed_ms=%s", req_id, method, url, type(e).__name__, elapsed_ms)
+                logger.warning("[ERR %s] %s exc=%s elapsed_ms=%s", req_id, log_method,
+                               type(e).__name__, elapsed_ms)
 
                 if attempt >= max_attempts:
-                    logger.exception("[FAIL %s] %s %s retries_exhausted after %s attempts: %s", req_id, method.upper(), url, max_attempts, e)
+                    # Avoid traceback / exception message in framework logs;
+                    # requests may attach the complete URL or private details.
+                    logger.error("[FAIL %s] %s retries_exhausted after %s attempts exc=%s",
+                                 req_id, log_method, max_attempts, type(e).__name__)
                     raise
 
                 sleep_s = self._sleep_seconds(attempt, _backoff)
-                logger.info("[RETRY %s] %s exc=%s attempt=%s/%s sleep=%.2fs", req_id, method.upper(), type(e).__name__, attempt, max_attempts, sleep_s)
+                logger.info("[RETRY %s] %s exc=%s attempt=%s/%s sleep=%.2fs",
+                            req_id, log_method, type(e).__name__, attempt, max_attempts, sleep_s)
                 time.sleep(sleep_s)
 
         # 理论上不会走到这里
         if last_exc:
             raise last_exc
         raise RuntimeError("_request() failed unexpectedly, retry loop exit")
+
+    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
+        """Public generic request entry point for generated contracts."""
+        return self._request(method, url, **kwargs)
 
     def get(
             self,

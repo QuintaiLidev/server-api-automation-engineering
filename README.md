@@ -31,7 +31,7 @@ Compared with simple request-based API scripts, this project addresses:
 ## Highlights
 
 - **pytest layered execution**: `unit / db / network / integration / mock`
-- **Unified APIClient**: URL joining, timeout, retry/backoff, default headers, logging, header redaction
+- **Unified APIClient**: URL joining, timeout, retry/backoff, default headers, logging, allow-listed request metadata (no request values)
 - **YAML-based configuration**
 - **Shared fixture management** via `conftest.py`
 - **GitHub Actions quality gates**
@@ -300,3 +300,16 @@ On a POSIX shell, use `make skillloop`. The live tests skip explicitly unless
 the mocked SkillLoop service tests still run in the unit layer. Run CRUD against
 an approved test target, not an unapproved production dataset. Never commit
 target credentials or a local `.env` file.
+
+### 执行 API Test Generator 生成的接口契约
+
+将 API Test Generator 的生成 pytest 脚本放在 tests/ 下，然后显式运行：
+```sh
+API_TEST_GEN_RUN=1 API_TEST_GEN_TRANSPORT=framework pytest tests/generated/test_example.py --junitxml=reports/generated.xml
+```
+该 fixture 通过 APIClient 统一请求、脱敏日志和 pytest 报告，生成器本身不依赖本仓库。
+每个测试创建独立 session，不重试请求；生成的脚本不跟随重定向。
+仅用于授权测试环境，不自动执行生产请求。
+
+注意：APIClient 日志脱敏不代表 pytest 失败报告、生成代码、响应内容均已脱敏；
+本联动验收使用合成输入，不应用真实凭据作为生成素材或公开测试报告。

@@ -143,3 +143,13 @@ def user_service(network_client, pg):
     - uses local/CI Postgres for db assertions
     """
     return UserService(network_client, pg)
+
+
+@pytest.fixture
+def api_test_gen_request():
+    """Explicit generator transport; never retry writes or follow redirects."""
+    client = APIClient(base_url="", retries=0)
+    try:
+        yield client.request
+    finally:
+        client.session.close()

@@ -167,3 +167,31 @@ jobs:
           name: agenteval-${{ github.run_id }}-${{ github.run_attempt }}
           path: reports/agenteval.json
           if-no-files-found: error
+
+  generated-contract-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: QuintaiLidev/api-test-gen
+          ref: c2f3203a44bce851698e632d0d4f53af780eed36
+          path: .api-test-gen
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install both test runtimes
+        run: pip install -r requirements-dev.txt -r .api-test-gen/requirements.txt
+      - name: Verify generated contracts via framework using loopback
+        run: python scripts/verify_generated_contract.py .api-test-gen reports/generated-contracts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated-contracts
+          path: reports/generated-contracts/
