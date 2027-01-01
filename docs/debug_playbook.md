@@ -186,3 +186,15 @@ CI 恢复：【三绿灯】
 
  你能用 STAR 讲清楚一次真实修复案例（60 秒）
 
+
+## Safe request log boundary
+
+The APIClient log keeps request ID, HTTP verb, status, attempt, timing and
+exception class, but intentionally omits URL, query, headers, body, files, cookies,
+auth tuples and raw exception messages/traceback. This avoids leaking test
+credentials, PII and private endpoint data through routine console/file logs.
+Use a synthetic controlled fixture and the same request ID when debugging request
+content. This applies only to the framework's own APIClient messages; callers,
+pytest failure traces, third-party debug handlers and server logs still need
+their own redaction policy. Retry semantics and real API permissions are
+unchanged.

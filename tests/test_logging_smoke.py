@@ -1,7 +1,10 @@
+import pytest
+
 from autofw.utils.api_client import APIClient
 from autofw.utils.logger_helper import get_logger
 
 
+@pytest.mark.network
 def test_logging_smoke():
     logger = get_logger("debug.smoke")
     logger.info("hello from smoke test")
