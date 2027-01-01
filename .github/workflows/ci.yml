@@ -180,7 +180,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: QuintaiLidev/api-test-gen
-          ref: 6883e2a83b7c42f6c38decfb994aef119de14718
+          ref: c2f3203a44bce851698e632d0d4f53af780eed36
           path: .api-test-gen
           persist-credentials: false
       - uses: actions/setup-python@v5

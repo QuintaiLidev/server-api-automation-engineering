@@ -50,7 +50,7 @@ def main():
                 spec = {"name": name, "method": "POST",
                         "url": f"http://127.0.0.1:{server.server_port}/users?case={name}",
                         "json": {"name": "synthetic"},
-                        "headers": {"Authorization": "Bearer synthetic-only"},
+                        "headers": {"X-Contract-Fixture": "synthetic-only"},
                         "expected": contract}
                 if name == "unresolved_token":
                     spec["headers"]["Authorization"] = "Bearer ${token}"

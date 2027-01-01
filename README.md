@@ -310,3 +310,6 @@ API_TEST_GEN_RUN=1 API_TEST_GEN_TRANSPORT=framework pytest tests/generated/test_
 该 fixture 通过 APIClient 统一请求、脱敏日志和 pytest 报告，生成器本身不依赖本仓库。
 每个测试创建独立 session，不重试请求；生成的脚本不跟随重定向。
 仅用于授权测试环境，不自动执行生产请求。
+
+注意：APIClient 日志脱敏不代表 pytest 失败报告、生成代码、响应内容均已脱敏；
+本联动验收使用合成输入，不应用真实凭据作为生成素材或公开测试报告。
